@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4f8a">
+<title>磁磚工法 3D 教室</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+(function(){try{var t=localStorage.getItem("studyhub.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: construction-drawing sheet — method tabs, a 3D stage beside the step sheet, comparison table below */
+:root{color-scheme:light;
+  --bg:#eef2f6; --paper:#ffffff; --ink:#14243a; --muted:#566579; --line:#cdd6e1;
+  --blue:#1f4f8a; --blue-soft:#e3ecf7; --amber:#c76a12; --amber-soft:#fbeedd; --green:#2f7d4f; --green-soft:#e2f2e8;
+  --stage:#dfe6ee;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1622; --paper:#162233; --ink:#e6edf6; --muted:#9aa9bc; --line:#2a3a50;
+  --blue:#7fb0ec; --blue-soft:#1b2d45; --amber:#f0a256; --amber-soft:#3a2a18; --green:#5cc489; --green-soft:#17321f;
+  --stage:#121d2c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1622; --paper:#162233; --ink:#e6edf6; --muted:#9aa9bc; --line:#2a3a50;
+  --blue:#7fb0ec; --blue-soft:#1b2d45; --amber:#f0a256; --amber-soft:#3a2a18; --green:#5cc489; --green-soft:#17321f;
+  --stage:#121d2c; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:32px 32px;background-attachment:fixed}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.back{font-size:13px;color:var(--blue);text-decoration:none;font-weight:700}
+.back:hover{text-decoration:underline}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-top:6px}
+h1{font-family:var(--f-display);font-weight:900;font-size:clamp(24px,4vw,34px);margin:0;line-height:1.25;text-wrap:balance}
+h1 em{font-style:normal;color:var(--blue)}
+.hbtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.hbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tab{font:inherit;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
+.tab b{font-size:15px}
+.tab span{font-size:12px;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue);background:var(--blue-soft)}
+.tab:focus-visible,.ctl:focus-visible,.steps button:focus-visible,.hbtn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.stagebox{background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid}
+.stage{position:relative;height:min(62vh,540px);min-height:300px;background:var(--stage);touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:10px;bottom:10px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--paper) 80%,transparent);border-radius:4px;padding:2px 8px;pointer-events:none}
+.stage .steptag{position:absolute;left:10px;top:10px;font-size:13px;font-weight:700;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:3px 12px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nogl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--muted)}
+.ctls{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ctl{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ctl.pri{background:var(--blue);border-color:var(--blue);color:var(--paper);min-width:96px;justify-content:center}
+.ctl:disabled{opacity:.4;cursor:default}
+.prog{flex:1;min-width:80px;height:6px;border-radius:999px;background:var(--blue-soft);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--blue);transition:width .3s}
+.count{font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-top:1px dashed var(--line);font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.legend div.on{color:var(--ink)}
+.legend div.cur{color:var(--ink);font-weight:700}
+.legend i{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
+.legend div:not(.on) i{opacity:.3}
+.legend small{font-family:var(--f-mono);color:var(--muted);font-weight:400}
+
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.sheet .mt{font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.sheet h2{font-family:var(--f-display);font-size:21px;margin:0;line-height:1.35}
+.sheet h2 .n{font-family:var(--f-mono);color:var(--blue);margin-right:8px}
+.sheet p{margin:0}
+.keys{border:1px solid var(--amber);background:var(--amber-soft);border-radius:6px;padding:10px 12px;display:grid;gap:4px}
+.keys b{font-size:12.5px;color:var(--amber);letter-spacing:.06em}
+.keys ul{margin:0;padding-left:18px;display:grid;gap:2px;font-size:14px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px;border-top:1px dashed var(--line);padding-top:10px}
+.steps button{font:inherit;font-size:14px;width:100%;text-align:left;display:flex;gap:10px;align-items:baseline;background:transparent;color:var(--muted);border:0;border-radius:4px;padding:5px 8px;cursor:pointer}
+.steps button .n{font-family:var(--f-mono);font-size:12px;width:20px;flex:none}
+.steps button.done{color:var(--ink)}
+.steps button.done .n{color:var(--green)}
+.steps button.cur{background:var(--blue-soft);color:var(--ink);font-weight:700}
+.steps button.cur .n{color:var(--blue)}
+.overview{font-size:14px;color:var(--muted)}
+
+.cmp{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:10px}
+.cmp h2{font-family:var(--f-display);font-size:20px;margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+thead th{background:var(--blue-soft);font-weight:700}
+tbody th{white-space:nowrap;color:var(--muted);font-weight:700}
+.disc{font-size:12.5px;color:var(--muted);margin:0}
+
+@media (max-width:900px){.main{grid-template-columns:1fr}.stage{height:58vw;min-height:300px;max-height:480px}}
+@media (max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.hbtn span{display:none}.ctl .lab{display:none}}
+@media (prefers-reduced-motion:reduce){.prog span{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <a class="back" href="./">← 回學習基地</a>
+      <div class="eyebrow">室內裝修乙級 · 工法 3D 教室</div>
+      <h1>泥作貼磚：<em>軟底</em>與<em>硬底</em>工法</h1>
+    </div>
+    <button type="button" class="hbtn" id="themeBtn" aria-label="切換亮／暗模式">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span id="themeLabel">暗色</span>
+    </button>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div class="main">
+    <div class="stagebox">
+      <div class="stage" id="stage">
+        <div class="steptag" id="stepTag"></div>
+        <div class="hint" id="hint">拖曳旋轉 · 雙指或滾輪縮放</div>
+      </div>
+      <div class="ctls">
+        <button type="button" class="ctl" id="prevBtn" aria-label="上一步">◀<span class="lab">上一步</span></button>
+        <button type="button" class="ctl pri" id="playBtn">▶ 播放</button>
+        <button type="button" class="ctl" id="nextBtn" aria-label="下一步"><span class="lab">下一步</span>▶</button>
+        <button type="button" class="ctl" id="againBtn" aria-label="重播這一步">↺</button>
+        <div class="prog" aria-hidden="true"><span id="progBar"></span></div>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="legend" id="legend" aria-label="材料層"></div>
+    </div>
+
+    <section class="sheet" aria-live="polite">
+      <div class="mt" id="methodTitle"></div>
+      <p class="overview" id="overview"></p>
+      <h2><span class="n" id="stepNo"></span><span id="stepTitle"></span></h2>
+      <p id="stepText"></p>
+      <div class="keys"><b>考點／施工重點</b><ul id="stepKeys"></ul></div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+  </div>
+
+  <section class="cmp">
+    <h2>軟底 vs 硬底 比較</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">項目</th><th scope="col">軟底工法（濕式）</th><th scope="col">硬底工法（乾式）</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">黏著材料</th><td>水泥砂漿（地坪常用 1:3 乾拌水泥砂＋水泥漿）</td><td>益膠泥、磁磚黏著劑（薄貼）</td></tr>
+          <tr><th scope="row">底層狀態</th><td>底層未硬化，邊鋪砂漿邊貼</td><td>先打底粉光，待硬化乾燥後再貼</td></tr>
+          <tr><th scope="row">黏著層厚度</th><td>厚（地坪砂層約 3～5 cm）</td><td>薄（約數 mm）</td></tr>
+          <tr><th scope="row">平整度調整</th><td>可靠砂漿厚薄調整高低，對底層要求較低</td><td>幾乎無法調整，打底平整度決定成果</td></tr>
+          <tr><th scope="row">施工速度</th><td>一次完成，但較費工、需技術</td><td>分兩階段（打底、貼磚），貼磚快</td></tr>
+          <tr><th scope="row">常見缺失</th><td>砂漿不飽滿、敲不實 → 空心（膨拱）、下陷</td><td>益膠泥超過開放時間、塗抹不足 → 空心、脫落</td></tr>
+          <tr><th scope="row">常見用途</th><td>地坪大面積、需調整洩水坡度的區域</td><td>壁面、浴室、對平整度要求高的區域</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="disc">模型的厚度有放大以便觀察；數值為一般施工參考，實際以施工規範、材料說明書與技檢題庫為準。各地師傅對「乾式／濕式」的叫法不完全相同，考試請以題目敘述為準。</p>
+  </section>
+</div>
+
+<script src="vendor/three-0.128.0.min.js"></script>
+<script src="vendor/OrbitControls-0.128.0.js"></script>
+<script>
+(function(){
+/* ================= 工法資料 ================= */
+var M = {};
+M["floor-wet"] = {
+  tab:"地坪 軟底", sub:"濕式・乾拌水泥砂", orient:"floor",
+  title:"地坪磁磚 · 軟底工法（濕式／半濕式乾拌砂）",
+  overview:"在樓板上鋪半乾濕的 1:3 水泥砂，趁砂層未硬化時澆水泥漿、直接鋪磚敲實。砂層厚度可調整高低與洩水坡度。",
+  layers:[
+    {id:"slab", name:"RC 樓板", real:"結構層", h:14, color:"#9a9ea3", tex:"concrete"},
+    {id:"bond", name:"水泥漿結合層", real:"薄層", h:0.8, color:"#6f747b"},
+    {id:"sand", name:"1:3 乾拌水泥砂", real:"約 3～5 cm", h:7, color:"#c8b48b", tex:"sand"},
+    {id:"paste", name:"水泥漿／水泥粉", real:"薄層", h:0.7, color:"#7f848b"},
+    {id:"tiles", name:"地磚（含切磚收邊）", real:"約 1 cm", h:1.6, color:"#e9e3d7", tile:[36,36]},
+    {id:"grout", name:"填縫劑", real:"縫寬依設計", color:"#5a5f67", joint:true}
+  ],
+  steps:[
+    {t:"基面清潔、灑水濕潤", d:"清除樓板上的浮塵、油污與突出物，並預先灑水，讓基面濕潤但不積水。", k:["基面殘留浮塵、油污會造成結合不良、空心","灑水避免樓板吸乾砂漿水分"], a:[["show","slab","fade"],["water"]]},
+    {t:"放樣彈線、設定完成面高程", d:"依排磚計畫彈出基準線，並設定完成面高程與洩水坡度的標記。", k:["排磚由視覺重點處開始，切磚放在較不明顯處","浴室、陽台需預留洩水坡度"], a:[["lines","slab"]]},
+    {t:"刷水泥漿結合層", d:"在濕潤的樓板上均勻刷一層水泥漿，作為樓板與砂層的結合層。", k:["結合層可提高砂層與樓板的黏結力","刷漿後應盡快鋪砂，避免水泥漿先乾"], a:[["hide","lines"],["show","bond","grow"]]},
+    {t:"鋪 1:3 乾拌水泥砂，刮尺整平", d:"將水泥與砂以 1:3 乾拌、加少量水成半乾濕狀，鋪在結合層上，用刮尺依高程刮平。", k:["配比 水泥：砂 ＝ 1：3","濕度以手握成團、不出水為原則","砂層厚度約 3～5 cm，並依高程拉出洩水坡度"], a:[["show","sand","grow"],["sweep","sand"]]},
+    {t:"試鋪拍實後掀起", d:"先把磁磚放上去用橡膠槌敲實，再掀起檢查砂層是否密實、高程是否正確，不足處補砂。", k:["試鋪可檢查砂層有無凹陷","掀起後看磚背面是否全面接觸砂層"], a:[["testlay","sand"]]},
+    {t:"澆水泥漿（或灑水泥粉加水）", d:"在砂層表面澆一層水泥漿，或灑水泥粉後噴水，作為磁磚的黏結層。", k:["水泥漿不足是空心的主要原因之一","澆漿面積以短時間內能鋪完的範圍為限"], a:[["show","paste","grow"],["water"]]},
+    {t:"正式鋪磚、橡膠槌敲實", d:"磁磚依基準線逐片鋪上，用橡膠槌敲實，並以水平尺檢查平整，縫寬保持一致。", k:["敲擊至磚面平整、四邊密實","使用十字定位片控制縫寬","隨時以水平尺檢查，相鄰磚不可有高低差"], a:[["tiles","tiles"],["hammer","tiles"]]},
+    {t:"填縫、清潔", d:"待水泥砂漿初步硬化後填縫，並把磚面上的溢漿與填縫劑擦拭乾淨。", k:["過早填縫或踩踏會造成磁磚移位","填縫要飽滿，避免水氣滲入"], a:[["grout","grout"]]},
+    {t:"養護、驗收", d:"養護期間避免踩踏與重物，完成後以敲擊檢查有無空心聲。", k:["空心（膨拱）可用敲擊法檢查","養護期間禁止踩踏、避免震動"], a:[["mist"]]}
+  ]
+};
+M["floor-dry"] = {
+  tab:"地坪 硬底", sub:"乾式・益膠泥", orient:"floor",
+  title:"地坪磁磚 · 硬底工法（乾式／益膠泥）",
+  overview:"先用水泥砂漿打底粉光、整平並待其硬化，再用齒狀鏝刀塗益膠泥，以薄貼方式貼磚。打底的平整度直接決定成果。",
+  layers:[
+    {id:"slab", name:"RC 樓板", real:"結構層", h:14, color:"#9a9ea3", tex:"concrete"},
+    {id:"screed", name:"1:3 水泥砂漿打底粉光", real:"依整平需要", h:4, color:"#a9a49b", tex:"smooth", wet:"#7b766d"},
+    {id:"glue", name:"益膠泥（梳紋）", real:"約數 mm", h:1.2, color:"#d9d5cc", comb:true},
+    {id:"tiles", name:"地磚（含切磚收邊）", real:"約 1 cm", h:1.6, color:"#e4e8ec", tile:[36,36]},
+    {id:"grout", name:"填縫劑", real:"縫寬依設計", color:"#5a5f67", joint:true}
+  ],
+  steps:[
+    {t:"基面清潔、灑水濕潤", d:"清除樓板浮塵、油污，灑水濕潤基面。", k:["基面處理不良會造成打底層剝離"], a:[["show","slab","fade"],["water"]]},
+    {t:"水泥砂漿打底、粉光整平", d:"以 1:3 水泥砂漿依高程打底，刮平後用鏝刀粉光，做出平整的硬底。", k:["硬底工法無法靠黏著層調整高低，打底務必平整","洩水坡度在打底時就要做好"], a:[["show","screed","grow"],["sweep","screed"]]},
+    {t:"打底層養護、乾燥", d:"讓打底層充分硬化、乾燥（顏色由深轉淺），再進行貼磚。", k:["打底未乾就貼磚，易造成黏結不良","養護期間避免踩踏"], a:[["dry","screed"]]},
+    {t:"彈線放樣", d:"在硬底上彈出排磚基準線。", k:["先排磚、計算切磚位置，再彈線"], a:[["lines","screed"]]},
+    {t:"益膠泥拌合、齒狀鏝刀梳紋", d:"依包裝比例加水拌合益膠泥，塗在硬底上，再用齒狀鏝刀梳出等高的紋路。", k:["依說明書水量拌合，並在開放時間內貼完","一次塗抹面積不宜過大","鏝刀齒深依磁磚尺寸選用"], a:[["hide","lines"],["comb","glue"]]},
+    {t:"磁磚背面塗抹（背抹）", d:"大尺寸磁磚在背面也薄抹一層益膠泥，採雙面施作以減少空心。", k:["大尺寸磚建議雙面塗抹","背面需清除脫模劑、灰塵"], a:[["hover","glue"]]},
+    {t:"壓貼、橡膠槌敲實調整", d:"磁磚壓貼在梳紋上並略為揉動，用橡膠槌敲實，檢查平整與縫寬。", k:["壓貼後益膠泥紋路應被壓平、全面接觸","超過開放時間（表面結皮）應刮除重抹"], a:[["unhover"],["tiles","tiles"],["hammer","tiles"]]},
+    {t:"填縫、清潔", d:"待益膠泥硬化後填縫，清除磚面殘膠。", k:["填縫前清除縫內多餘益膠泥"], a:[["grout","grout"]]},
+    {t:"養護、驗收", d:"養護期間避免踩踏，完成後敲擊檢查空心。", k:["以敲擊法檢查空心","檢查平整度、縫寬一致性"], a:[["mist"]]}
+  ]
+};
+M["wall-wet"] = {
+  tab:"壁面 軟底", sub:"濕式・背面抹漿", orient:"wall",
+  title:"壁面磁磚 · 軟底工法（濕式／抹漿貼）",
+  overview:"牆面先打粗底，在磁磚背面抹上水泥砂漿，由下往上逐片壓貼敲實。砂漿較厚，可調整牆面的不平整。",
+  layers:[
+    {id:"wall", name:"紅磚牆", real:"結構層", h:14, color:"#b0644a", tex:"brick"},
+    {id:"rough", name:"1:3 水泥砂漿粗底（刮毛）", real:"依牆面平整度", h:3.5, color:"#a39d93", tex:"rough"},
+    {id:"bed", name:"磁磚背面水泥砂漿", real:"厚貼", h:2.6, color:"#8f8a81"},
+    {id:"tiles", name:"壁磚", real:"約 0.8 cm", h:1.3, color:"#f1efe8", tile:[44,22]},
+    {id:"grout", name:"填縫劑", real:"縫寬依設計", color:"#8a9098", joint:true}
+  ],
+  steps:[
+    {t:"牆面清潔、灑水濕潤", d:"清除牆面灰塵、殘渣，紅磚牆需充分灑水，避免吸乾砂漿水分。", k:["紅磚吸水性強，未濕潤易造成砂漿脫水、黏結不良"], a:[["show","wall","fade"],["water"]]},
+    {t:"打粗底、表面刮毛", d:"以 1:3 水泥砂漿打底，抹平後表面刮出橫紋，增加與貼磚砂漿的咬合。", k:["粗底需垂直、平整","刮毛可增加後續砂漿的附著力"], a:[["show","rough","grow"],["sweep","rough"]]},
+    {t:"彈線、定水平與垂直基準", d:"彈出水平線與垂直線，並訂出第一皮磁磚的位置。", k:["通常由下往上貼，第一皮的水平最重要"], a:[["lines","rough"]]},
+    {t:"磁磚背面抹水泥砂漿", d:"在磁磚背面抹上適量水泥砂漿，中間略厚、四周較薄。", k:["砂漿要飽滿，避免四角空心","吸水率高的陶質壁磚，貼前需先浸水再陰乾"], a:[["hide","lines"],["hover","rough","mortar"]]},
+    {t:"由下往上壓貼、敲實調整", d:"磁磚壓上牆面，用橡膠槌或鏝刀柄敲實，擠出多餘砂漿，逐皮檢查水平與垂直。", k:["由下往上、逐皮施作","擠出的砂漿要隨手刮除","每貼完一段就以水平尺、垂直尺檢查"], a:[["unhover"],["show","bed","grow"],["tiles","tiles"],["hammer","tiles"]]},
+    {t:"填縫、清潔", d:"砂漿硬化後填縫，擦拭磚面。", k:["填縫要飽滿，浴室壁面防止水氣滲入"], a:[["grout","grout"]]},
+    {t:"養護、驗收", d:"養護後以敲擊檢查空心，並檢查垂直、平整與縫寬。", k:["壁磚空心容易造成日後剝落，須特別檢查"], a:[["mist"]]}
+  ]
+};
+M["wall-dry"] = {
+  tab:"壁面 硬底", sub:"乾式・益膠泥", orient:"wall",
+  title:"壁面磁磚 · 硬底工法（乾式／益膠泥）",
+  overview:"牆面先打底粉光、垂直整平並待其乾燥，再用齒狀鏝刀塗益膠泥，以薄貼方式由下往上貼磚。",
+  layers:[
+    {id:"wall", name:"紅磚牆", real:"結構層", h:14, color:"#b0644a", tex:"brick"},
+    {id:"screed", name:"1:3 水泥砂漿打底粉光", real:"依牆面平整度", h:3.5, color:"#aaa59c", tex:"smooth", wet:"#7b766d"},
+    {id:"glue", name:"益膠泥（梳紋）", real:"約數 mm", h:1.1, color:"#d9d5cc", comb:true},
+    {id:"tiles", name:"壁磚", real:"約 0.8 cm", h:1.3, color:"#e8eef3", tile:[44,22]},
+    {id:"grout", name:"填縫劑", real:"縫寬依設計", color:"#8a9098", joint:true}
+  ],
+  steps:[
+    {t:"牆面清潔、灑水濕潤", d:"清除牆面灰塵，紅磚牆充分灑水濕潤。", k:["基面處理是打底層不剝離的關鍵"], a:[["show","wall","fade"],["water"]]},
+    {t:"打底粉光、整平垂直", d:"以 1:3 水泥砂漿打底，刮平並粉光，做出垂直平整的硬底。", k:["硬底的垂直度、平整度決定貼磚品質"], a:[["show","screed","grow"],["sweep","screed"]]},
+    {t:"打底層養護、乾燥", d:"待打底層硬化、乾燥（顏色由深轉淺）後再貼磚。", k:["打底未乾就貼，易造成黏結不良"], a:[["dry","screed"]]},
+    {t:"彈線放樣", d:"彈出水平線、垂直線與第一皮位置。", k:["先排磚，決定切磚位置與收邊方式"], a:[["lines","screed"]]},
+    {t:"益膠泥塗抹、齒狀鏝刀梳紋", d:"拌合益膠泥後塗在牆面，以齒狀鏝刀梳出紋路。", k:["在開放時間內貼完","一次塗抹面積不宜過大"], a:[["hide","lines"],["comb","glue"]]},
+    {t:"由下往上壓貼、敲實調整", d:"磁磚壓貼並略為揉動，橡膠槌敲實，檢查水平、垂直與縫寬。", k:["由下往上施作，避免磁磚下滑","使用定位片控制縫寬"], a:[["tiles","tiles"],["hammer","tiles"]]},
+    {t:"填縫、清潔", d:"益膠泥硬化後填縫，清除殘膠。", k:["填縫前清除縫內多餘益膠泥"], a:[["grout","grout"]]},
+    {t:"養護、驗收", d:"養護後敲擊檢查空心，並檢查垂直、平整度。", k:["以敲擊法檢查空心"], a:[["mist"]]}
+  ]
+};
+var ORDER=["floor-wet","floor-dry","wall-wet","wall-dry"];
+
+/* ================= 主題 ================= */
+var root=document.documentElement;
+var mq=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
+function isDark(){var t=root.getAttribute("data-theme");return t?t==="dark":!!(mq&&mq.matches);}
+function paintTheme(){
+  var d=isDark(); document.getElementById("themeLabel").textContent=d?"亮色":"暗色";
+  var meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute("content",d?"#0e1622":"#1f4f8a");
+  if(window.__applySceneTheme) window.__applySceneTheme();
+}
+document.getElementById("themeBtn").addEventListener("click",function(){
+  var n=isDark()?"light":"dark"; root.setAttribute("data-theme",n);
+  try{localStorage.setItem("studyhub.theme",n);}catch(e){} paintTheme();
+});
+if(mq&&mq.addEventListener) mq.addEventListener("change",paintTheme);
+
+/* ================= 介面 ================= */
+var tabs=document.getElementById("tabs");
+ORDER.forEach(function(k){
+  var b=document.createElement("button"); b.type="button"; b.className="tab"; b.setAttribute("role","tab"); b.dataset.k=k;
+  b.innerHTML="<b>"+M[k].tab+"</b><span>"+M[k].sub+"</span>"; tabs.appendChild(b);
+});
+var cur=null, step=0, playing=false, playTimer=null;
+
+function renderSheet(){
+  var m=M[cur], s=m.steps[step];
+  document.getElementById("methodTitle").textContent=m.title;
+  document.getElementById("overview").textContent=m.overview;
+  document.getElementById("stepNo").textContent=(step+1<10?"0":"")+(step+1);
+  document.getElementById("stepTitle").textContent=s.t;
+  document.getElementById("stepText").textContent=s.d;
+  document.getElementById("stepTag").textContent=(step+1)+". "+s.t;
+  document.getElementById("stepKeys").innerHTML=s.k.map(function(x){return "<li>"+x+"</li>";}).join("");
+  var ol=document.getElementById("steps"); ol.innerHTML="";
+  m.steps.forEach(function(st,i){
+    var li=document.createElement("li"), b=document.createElement("button"); b.type="button";
+    b.className=i<step?"done":(i===step?"cur":""); b.dataset.i=i;
+    b.innerHTML='<span class="n">'+(i<step?"✓":(i+1))+'</span><span>'+st.t+'</span>';
+    if(i===step) b.setAttribute("aria-current","step");
+    li.appendChild(b); ol.appendChild(li);
+  });
+  document.getElementById("count").textContent=(step+1)+"/"+m.steps.length;
+  document.getElementById("progBar").style.width=((step+1)/m.steps.length*100)+"%";
+  document.getElementById("prevBtn").disabled=step===0;
+  document.getElementById("nextBtn").disabled=step===m.steps.length-1;
+  tabs.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected",t.dataset.k===cur?"true":"false");});
+  renderLegend();
+}
+function visibleLayers(){
+  var vis={}, m=M[cur];
+  for(var i=0;i<=step;i++) m.steps[i].a.forEach(function(a){
+    if(["show","tiles","grout","comb"].indexOf(a[0])>=0) vis[a[1]]=i;
+  });
+  return vis;
+}
+function renderLegend(){
+  var m=M[cur], vis=visibleLayers(), lg=document.getElementById("legend"); lg.innerHTML="";
+  m.layers.forEach(function(L){
+    var d=document.createElement("div");
+    d.className=(L.id in vis?"on":"")+(vis[L.id]===step?" cur":"");
+    d.innerHTML='<i style="background:'+L.color+'"></i>'+L.name+' <small>'+L.real+'</small>';
+    lg.appendChild(d);
+  });
+}
+function go(k,i,instant){
+  if(k!==cur){ cur=k; buildScene(k); }
+  step=Math.max(0,Math.min(i,M[cur].steps.length-1));
+  renderSheet();
+  var dur=applyStep(step, instant);
+  if(playing){ clearTimeout(playTimer); playTimer=setTimeout(function(){
+    if(step<M[cur].steps.length-1) go(cur,step+1); else setPlay(false);
+  }, dur*1000+2200); }
+  try{ if(location.hash!=="#"+k) history.replaceState(null,"","#"+k); }catch(e){}
+}
+function setPlay(v){
+  playing=v; var b=document.getElementById("playBtn"); b.textContent=v?"❚❚ 暫停":"▶ 播放";
+  clearTimeout(playTimer);
+  if(v){ if(step===M[cur].steps.length-1) go(cur,0); else go(cur,step+1); }
+}
+tabs.addEventListener("click",function(e){var b=e.target.closest(".tab"); if(b){ setPlay(false); go(b.dataset.k,0); }});
+document.getElementById("steps").addEventListener("click",function(e){var b=e.target.closest("button"); if(b){ setPlay(false); go(cur,+b.dataset.i); }});
+document.getElementById("prevBtn").addEventListener("click",function(){ setPlay(false); go(cur,step-1); });
+document.getElementById("nextBtn").addEventListener("click",function(){ setPlay(false); go(cur,step+1); });
+document.getElementById("againBtn").addEventListener("click",function(){ go(cur,step); });
+document.getElementById("playBtn").addEventListener("click",function(){ setPlay(!playing); });
+document.addEventListener("keydown",function(e){
+  if(e.target.closest("input,textarea")) return;
+  if(e.key==="ArrowRight"){ setPlay(false); go(cur,step+1); } else if(e.key==="ArrowLeft"){ setPlay(false); go(cur,step-1); }
+});
+
+/* ================= 3D ================= */
+var stage=document.getElementById("stage"), renderer=null;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true});
+}catch(e){ renderer=null; }
+if(!renderer){
+  var n=document.createElement("div"); n.className="nogl"; n.textContent="這台裝置的瀏覽器無法顯示 3D 模型，右側的步驟說明仍可閱讀。"; stage.appendChild(n);
+}
+var scene, camera, controls, G, tweens=[], temps=[], parts={}, layerTop={}, region={}, mats={};
+var W=150, D=150, S=9;
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+if(renderer){
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  stage.insertBefore(renderer.domElement, stage.firstChild);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(36,1,1,3000);
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=0.08; controls.enablePan=false;
+  controls.minDistance=150; controls.maxDistance=620; controls.maxPolarAngle=Math.PI*0.49;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,0.65));
+  var sun=new THREE.DirectionalLight(0xffffff,0.85); sun.position.set(120,260,160); sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024); var sc=sun.shadow.camera; sc.left=-160; sc.right=160; sc.top=160; sc.bottom=-160; sc.near=10; sc.far=700;
+  scene.add(sun);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400), new THREE.ShadowMaterial({opacity:0.18}));
+  ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  window.__applySceneTheme=function(){
+    var c=getComputedStyle(root).getPropertyValue("--stage").trim()||"#dfe6ee";
+    scene.background=new THREE.Color(c);
+  };
+  window.__applySceneTheme();
+  function resize(){
+    var w=stage.clientWidth, h=stage.clientHeight; if(!w||!h) return;
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize",resize); resize();
+  if(window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  var clock=new THREE.Clock(), now=0;
+  (function loop(){
+    requestAnimationFrame(loop);
+    now+=Math.min(clock.getDelta(),0.1);
+    for(var i=tweens.length-1;i>=0;i--){
+      var tw=tweens[i]; if(now<tw.s) continue;
+      var p=Math.min(1,(now-tw.s)/tw.d); tw.f(p);
+      if(p>=1){ tweens.splice(i,1); if(tw.end) tw.end(); }
+    }
+    controls.update(); renderer.render(scene,camera);
+  })();
+  window.__now=function(){return now;};
+}
+
+/* ---------- 材質 ---------- */
+function canvasTex(kind,base){
+  var c=document.createElement("canvas"); c.width=c.height=256; var x=c.getContext("2d");
+  x.fillStyle=base; x.fillRect(0,0,256,256);
+  function speck(n,a,col,r){ for(var i=0;i<n;i++){ x.fillStyle=col; x.globalAlpha=Math.random()*a; var s=Math.random()*r+0.5; x.fillRect(Math.random()*256,Math.random()*256,s,s);} x.globalAlpha=1; }
+  if(kind==="concrete"){ speck(2200,.25,"#000",2); speck(1400,.25,"#fff",2); for(var i=0;i<30;i++){x.globalAlpha=.25;x.fillStyle="#555";x.beginPath();x.arc(Math.random()*256,Math.random()*256,Math.random()*2+1,0,7);x.fill();} x.globalAlpha=1; }
+  else if(kind==="sand"){ speck(5000,.35,"#6b5a3a",1.6); speck(2500,.35,"#fff6df",1.4); }
+  else if(kind==="smooth"){ speck(900,.12,"#000",1.5); speck(900,.15,"#fff",1.5); }
+  else if(kind==="rough"){ speck(2000,.25,"#000",1.6); x.strokeStyle="rgba(0,0,0,.22)"; x.lineWidth=2; for(var y=8;y<256;y+=14){ x.beginPath(); x.moveTo(0,y+Math.random()*3); for(var xx=0;xx<=256;xx+=32) x.lineTo(xx,y+Math.random()*4); x.stroke(); } }
+  else if(kind==="brick"){ x.fillStyle="#d8d2c6"; x.fillRect(0,0,256,256); for(var r=0;r<8;r++){ for(var k=-1;k<3;k++){ var bx=k*128+(r%2?64:0)+3, by=r*32+3; x.fillStyle=["#a85a40","#b4664a","#9e5139","#b96c4f"][(r+k+4)%4]; x.fillRect(bx,by,122,26);} } speck(1500,.2,"#000",1.5); }
+  var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.encoding=THREE.sRGBEncoding; return t;
+}
+function mat(L){
+  var o={color:new THREE.Color(L.tex?"#ffffff":L.color), roughness:L.tile?0.35:0.92, metalness:0};
+  if(L.tex){ o.map=canvasTex(L.tex,L.color); o.map.repeat.set(1.6,1.6); }
+  var m=new THREE.MeshStandardMaterial(o); m.userData.base=o.color.clone(); return m;
+}
+function boxMesh(m,w,h,d){ var g=new THREE.BoxGeometry(w,h,d); g.translate(0,h/2,0); var me=new THREE.Mesh(g,m); me.castShadow=true; me.receiveShadow=true; return me; }
+
+/* ---------- 建立場景 ---------- */
+function clearScene(){
+  tweens.length=0; temps.forEach(function(o){ if(o.parent) o.parent.remove(o); }); temps=[];
+  if(G){ scene.remove(G); G.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); }
+  parts={}; layerTop={}; region={};
+}
+function buildScene(k){
+  if(!renderer) return;
+  clearScene();
+  var m=M[k]; G=new THREE.Group(); scene.add(G);
+  var y=0, lvl=0;
+  m.layers.forEach(function(L){
+    if(L.joint) return;
+    var x0=-W/2, z0=-D/2, x1=W/2-lvl*S, z1=D/2-lvl*S;
+    region[L.id]={x0:x0,x1:x1,z0:z0,z1:z1,y:y,h:L.h};
+    var mt=mat(L); mats[L.id]=mt;
+    var grp=new THREE.Group(); grp.position.y=y; G.add(grp); grp.visible=false; parts[L.id]=grp;
+    if(L.tile){ buildTiles(grp,L,mt,x0,x1,z0,z1,m.orient); }
+    else if(L.comb){
+      var base=boxMesh(mt,x1-x0,L.h*0.35,z1-z0); base.position.set((x0+x1)/2,0,(z0+z1)/2); grp.add(base);
+      var ridges=new THREE.Group(); grp.add(ridges); grp.userData.ridges=ridges;
+      for(var zz=z0+1.5;zz<z1-0.6;zz+=3.2){ var r=boxMesh(mt,x1-x0,L.h*0.65,1.5); r.position.set((x0+x1)/2,L.h*0.35,zz); ridges.add(r); }
+    } else {
+      var me=boxMesh(mt,x1-x0,L.h,z1-z0); me.position.set((x0+x1)/2,0,(z0+z1)/2); grp.add(me);
+    }
+    y+=L.h; layerTop[L.id]=y; lvl++;
+  });
+  // grout lives in the tile joints
+  var gL=m.layers.filter(function(L){return L.joint;})[0], tL=m.layers.filter(function(L){return L.tile;})[0];
+  if(gL&&tL){
+    var gm=mat(gL), gg=new THREE.Group(); gg.visible=false; parts[gL.id]=gg; G.add(gg);
+    var R=region[tL.id], tl=parts[tL.id].userData;
+    tl.jx.forEach(function(x){ var b=boxMesh(gm,tl.gap*0.9,tL.h*0.85,R.z1-R.z0); b.position.set(x,R.y,(R.z0+R.z1)/2); gg.add(b); });
+    tl.jz.forEach(function(z){ var b=boxMesh(gm,R.x1-R.x0,tL.h*0.85,tl.gap*0.9); b.position.set((R.x0+R.x1)/2,R.y,z); gg.add(b); });
+  }
+  // orientation & camera
+  if(m.orient==="wall"){
+    G.rotation.x=Math.PI/2; G.position.set(0,D/2+2,-y/2);
+    camera.position.set(230,125,250); controls.target.set(0,D/2,0);
+    controls.maxPolarAngle=Math.PI*0.62;
+  } else {
+    G.rotation.x=0; G.position.set(0,0,0);
+    camera.position.set(190,180,230); controls.target.set(0,8,0);
+    controls.maxPolarAngle=Math.PI*0.49;
+  }
+  controls.update();
+}
+function buildTiles(grp,L,mt,x0,x1,z0,z1,orient){
+  var tw=L.tile[0], td=L.tile[1], gap=1.4, jx=[], jz=[], list=[];
+  var palette=[0,0.025,-0.02,0.015,-0.03];
+  for(var z=z0; z<z1-0.5; z+=td+gap){
+    for(var x=x0; x<x1-0.5; x+=tw+gap){
+      var w=Math.min(tw,x1-x), d=Math.min(td,z1-z); if(w<2||d<2) continue;
+      var m2=mt.clone(); m2.color=mt.color.clone().offsetHSL(0,0,palette[list.length%palette.length]);
+      var t=boxMesh(m2,w-0.3,L.h,d-0.3); t.position.set(x+w/2,0,z+d/2);
+      t.userData.home=t.position.clone(); grp.add(t); list.push(t);
+      if(x+tw+gap<x1-0.5 && jx.indexOf(x+tw+gap/2)<0 && z===z0) jx.push(x+tw+gap/2);
+    }
+    if(z+td+gap<z1-0.5) jz.push(z+td+gap/2);
+  }
+  // order: floor = from back-left; wall = bottom row first (local z max is the bottom)
+  if(orient==="wall") list.sort(function(a,b){return b.userData.home.z-a.userData.home.z || a.userData.home.x-b.userData.home.x;});
+  grp.userData={tiles:list,jx:jx,jz:jz,gap:gap};
+}
+
+/* ---------- 動畫工具 ---------- */
+function T(start,dur,f,end){ tweens.push({s:window.__now()+start,d:Math.max(dur,0.001),f:f,end:end}); }
+function ease(p){return 1-Math.pow(1-p,3);}
+function bounce(p){ return p<0.75? ease(p/0.75) : 1+Math.sin((p-0.75)/0.25*Math.PI)*0.04; }
+function tmp(o){ G.add(o); temps.push(o); return o; }
+function dropTemp(o,at){ T(at,0.01,function(){},function(){ if(o.parent) o.parent.remove(o); }); }
+
+var ACT={
+  show:function(id,mode,anim){
+    var g=parts[id]; if(!g) return 0; g.visible=true;
+    if(!anim){ g.scale.set(1,1,1); setOpacity(g,1); return 0; }
+    if(mode==="grow"){ g.scale.y=0.01; T(0,1.1,function(p){ g.scale.y=Math.max(0.01,ease(p)); }); return 1.1; }
+    setOpacity(g,0); T(0,0.8,function(p){ setOpacity(g,p); }); return 0.8;
+  },
+  hide:function(id){ var g=parts[id]; if(g) g.visible=false; return 0; },
+  lines:function(onId,_,anim){
+    var R=region[onId], grp=new THREE.Group(), lm=new THREE.MeshBasicMaterial({color:0xd0312d});
+    grp.position.y=layerTop[onId]+0.15; parts.lines=grp; G.add(grp);
+    var segs=[];
+    [R.x0+(R.x1-R.x0)*0.3, R.x0+(R.x1-R.x0)*0.7].forEach(function(x){ var b=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.2,R.z1-R.z0),lm); b.position.set(x,0,(R.z0+R.z1)/2); segs.push([b,"z"]); });
+    [R.z0+(R.z1-R.z0)*0.35, R.z0+(R.z1-R.z0)*0.75].forEach(function(z){ var b=new THREE.Mesh(new THREE.BoxGeometry(R.x1-R.x0,0.2,0.7),lm); b.position.set((R.x0+R.x1)/2,0,z); segs.push([b,"x"]); });
+    segs.forEach(function(s,i){ grp.add(s[0]); if(anim){ s[0].scale[s[1]]=0.01; T(i*0.3,0.6,function(p){ s[0].scale[s[1]]=Math.max(0.01,ease(p)); }); } });
+    return anim?1.5:0;
+  },
+  tiles:function(id,_,anim){
+    var g=parts[id]; g.visible=true; var list=g.userData.tiles;
+    if(!anim){ list.forEach(function(t){ t.position.copy(t.userData.home); t.visible=true; }); return 0; }
+    var gapT=Math.min(0.28, 3.2/list.length);
+    list.forEach(function(t,i){
+      t.visible=false; var h=t.userData.home;
+      T(i*gapT,0.5,function(p){ t.visible=true; t.position.set(h.x,h.y+28*(1-bounce(p)),h.z); });
+    });
+    return list.length*gapT+0.5;
+  },
+  grout:function(id,_,anim){
+    var g=parts[id]; g.visible=true; if(!anim){ g.scale.y=1; return 0; }
+    g.scale.y=0.01; T(0,1.2,function(p){ g.scale.y=Math.max(0.01,ease(p)); }); return 1.2;
+  },
+  comb:function(id,_,anim){
+    var g=parts[id]; g.visible=true; var rs=g.userData.ridges.children;
+    if(!anim){ rs.forEach(function(r){ r.scale.x=1; }); return 0; }
+    g.scale.y=0.01; T(0,0.5,function(p){ g.scale.y=Math.max(0.01,ease(p)); });
+    rs.forEach(function(r,i){ r.scale.x=0.01; T(0.5+i*0.035,0.45,function(p){ r.scale.x=Math.max(0.01,ease(p)); }); });
+    // trowel
+    var R=region[id], tr=trowel(); tr.position.set(R.x1+4,layerTop[id]+1,R.z0); tmp(tr);
+    T(0.5,rs.length*0.035+0.4,function(p){ tr.position.z=R.z0+(R.z1-R.z0)*p; },function(){ if(tr.parent) tr.parent.remove(tr); });
+    return 0.9+rs.length*0.035;
+  },
+  dry:function(id,_,anim){
+    var L=M[cur].layers.filter(function(x){return x.id===id;})[0], m=mats[id];
+    if(!anim||!L.wet){ m.color.copy(m.userData.base); return 0; }
+    var wet=new THREE.Color(L.wet).multiply(new THREE.Color("#ffffff")); var wc=new THREE.Color(L.wet), base=m.userData.base;
+    var rel=new THREE.Color(wc.r/new THREE.Color(L.color).r*base.r, wc.g/new THREE.Color(L.color).g*base.g, wc.b/new THREE.Color(L.color).b*base.b);
+    m.color.copy(rel);
+    var s=sunIcon(id); tmp(s);
+    T(0.2,2.4,function(p){ m.color.copy(rel).lerp(base,ease(p)); s.rotation.y=p*Math.PI*2; },function(){ if(s.parent) s.parent.remove(s); });
+    return 2.6;
+  },
+  hover:function(onId,kind,anim){
+    var L=M[cur].layers.filter(function(x){return x.tile;})[0], R=region[onId];
+    var grp=new THREE.Group(); parts.hover=grp; G.add(grp);
+    var tile=boxMesh(mats.tiles||mat(L),L.tile[0],L.h,L.tile[1]); grp.add(tile);
+    var paste;
+    if(kind==="mortar"){
+      paste=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2), new THREE.MeshStandardMaterial({color:0x8f8a81,roughness:1}));
+      paste.rotation.x=Math.PI; paste.scale.set(L.tile[0]*0.42,3.2,L.tile[1]*0.42);
+    } else {
+      paste=boxMesh(new THREE.MeshStandardMaterial({color:0xd9d5cc,roughness:1}),L.tile[0]-2,0.6,L.tile[1]-2); paste.position.y=-0.6;
+    }
+    paste.castShadow=true; grp.add(paste);
+    var hx=(R.x0+R.x1)/2, hz=(R.z0+R.z1)/2, hy=layerTop[onId]+(kind==="mortar"?26:22);
+    grp.position.set(hx,hy,hz); grp.rotation.z=0.12;
+    if(anim){ grp.position.y=hy+40; T(0,0.9,function(p){ grp.position.y=hy+40*(1-ease(p)); }); T(0.9,1.6,function(p){ grp.rotation.y=Math.sin(p*Math.PI*2)*0.35; }); return 2.5; }
+    return 0;
+  },
+  unhover:function(){ if(parts.hover){ G.remove(parts.hover); delete parts.hover; } return 0; },
+  water:function(_,__,anim){
+    if(!anim) return 0;
+    var top=0; for(var k in layerTop) top=Math.max(top, parts[k]&&parts[k].visible?layerTop[k]:0);
+    var dm=new THREE.MeshStandardMaterial({color:0x3d8be0,transparent:true,opacity:0.85,roughness:0.2});
+    var geo=new THREE.SphereGeometry(0.9,8,6), n=reduce?20:70;
+    for(var i=0;i<n;i++)(function(i){
+      var d=tmp(new THREE.Mesh(geo,dm)); var x=(Math.random()-0.5)*W*0.9, z=(Math.random()-0.5)*D*0.9, h0=50+Math.random()*30, st=Math.random()*1.4;
+      d.position.set(x,h0,z); d.visible=false;
+      T(st,0.6,function(p){ d.visible=true; d.position.y=top+(h0-top)*(1-p*p); d.scale.set(1,1+p,1); },function(){ if(d.parent) d.parent.remove(d); });
+    })(i);
+    var sheen=tmp(new THREE.Mesh(new THREE.PlaneGeometry(W,D), new THREE.MeshStandardMaterial({color:0x5aa0e8,transparent:true,opacity:0,roughness:0.1})));
+    sheen.rotation.x=-Math.PI/2; sheen.position.y=top+0.25;
+    T(0.6,1.6,function(p){ sheen.material.opacity=Math.sin(p*Math.PI)*0.35; },function(){ if(sheen.parent) sheen.parent.remove(sheen); });
+    return 2.2;
+  },
+  mist:function(_,__,anim){
+    if(!anim) return 0;
+    var d=ACT.water(null,null,true);
+    var sign=signBoard(M[cur].orient==="wall"?"養護中 勿碰撞":"養護中 禁止踩踏"); tmp(sign);
+    var top=0; for(var k in layerTop) top=Math.max(top,layerTop[k]);
+    sign.position.set(-W/2+18,top+14,D/2-12);
+    T(0,0.6,function(p){ sign.scale.setScalar(Math.max(0.01,ease(p))); });
+    return Math.max(d,1);
+  },
+  sweep:function(id,_,anim){
+    if(!anim) return 0;
+    var R=region[id], bar=tmp(new THREE.Mesh(new THREE.BoxGeometry(R.x1-R.x0+16,3,2.2), new THREE.MeshStandardMaterial({color:0xc9ccd1,metalness:0.6,roughness:0.35})));
+    bar.castShadow=true; var y=layerTop[id]+1.6;
+    T(1.0,1.6,function(p){ bar.position.set((R.x0+R.x1)/2,y,R.z0+(R.z1-R.z0)*p); },function(){ if(bar.parent) bar.parent.remove(bar); });
+    bar.position.set((R.x0+R.x1)/2,y,R.z0);
+    return 2.6;
+  },
+  testlay:function(onId,_,anim){
+    if(!anim) return 0;
+    var L=M[cur].layers.filter(function(x){return x.tile;})[0], R=region[onId];
+    var t=tmp(boxMesh(mat(L),L.tile[0],L.h,L.tile[1])); var y=layerTop[onId], x=R.x0+L.tile[0]/2+4, z=R.z0+L.tile[1]/2+4;
+    t.position.set(x,y+30,z);
+    T(0,0.6,function(p){ t.position.y=y+30*(1-bounce(p)); });
+    var hm=tmp(mallet()); hm.position.set(x,y+12,z); hm.visible=false;
+    tapAt(hm,x,y+L.h,z,0.7,3);
+    T(2.4,0.9,function(p){ t.position.y=y+22*ease(p); t.rotation.x=-0.9*ease(p); },function(){ if(t.parent) t.parent.remove(t); });
+    return 3.4;
+  },
+  hammer:function(id,_,anim){
+    if(!anim) return 0;
+    var g=parts[id], list=g.userData.tiles, n=Math.min(4,list.length), base=ACT._tilesDur||0;
+    var hm=tmp(mallet()); hm.visible=false;
+    var top=layerTop[id];
+    for(var i=0;i<n;i++){ var t=list[Math.floor(i*(list.length-1)/Math.max(1,n-1))]; tapAt(hm, t.userData.home.x, top, t.userData.home.z, base+i*0.9, 2); }
+    T(base+n*0.9,0.01,function(){},function(){ if(hm.parent) hm.parent.remove(hm); });
+    return base+n*0.9;
+  }
+};
+function setOpacity(g,o){ g.traverse(function(x){ if(x.material){ x.material.transparent=o<1; x.material.opacity=o; } }); }
+function tapAt(hm,x,y,z,at,times){
+  for(var k=0;k<times;k++)(function(k){
+    T(at+k*0.32,0.32,function(p){ hm.visible=true; hm.position.set(x+4,y+4+Math.abs(Math.sin(p*Math.PI))*9,z); hm.rotation.z=-0.5+Math.abs(Math.sin(p*Math.PI))*0.7; });
+  })(k);
+}
+function mallet(){
+  var g=new THREE.Group();
+  var head=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,11,20), new THREE.MeshStandardMaterial({color:0x26282c,roughness:0.6}));
+  head.rotation.x=Math.PI/2; head.position.y=3.2; g.add(head);
+  var handle=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.1,24,10), new THREE.MeshStandardMaterial({color:0xc89b5f,roughness:0.7}));
+  handle.rotation.z=Math.PI/2; handle.position.set(12,3.2,0); g.add(handle);
+  g.traverse(function(o){ o.castShadow=true; }); return g;
+}
+function trowel(){
+  var g=new THREE.Group();
+  var blade=new THREE.Mesh(new THREE.BoxGeometry(2,7,26), new THREE.MeshStandardMaterial({color:0xb9bec5,metalness:0.7,roughness:0.3}));
+  blade.position.y=3.5; blade.rotation.z=-0.5; g.add(blade);
+  var h=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,10,10), new THREE.MeshStandardMaterial({color:0x2c4f7c}));
+  h.rotation.x=Math.PI/2; h.position.set(5,9,0); g.add(h); return g;
+}
+function sunIcon(id){
+  var g=new THREE.Group(), m=new THREE.MeshBasicMaterial({color:0xf0a256});
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(5,16,12),m));
+  for(var i=0;i<8;i++){ var r=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,4),m); var a=i/8*Math.PI*2; r.position.set(Math.cos(a)*9,0,Math.sin(a)*9); r.rotation.y=-a; g.add(r); }
+  g.position.set(0,layerTop[id]+40,0); return g;
+}
+function signBoard(text){
+  var c=document.createElement("canvas"); c.width=512; c.height=128; var x=c.getContext("2d");
+  x.fillStyle="#c76a12"; x.fillRect(0,0,512,128); x.fillStyle="#fff"; x.font="bold 56px 'Noto Sans TC',sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText(text,256,66);
+  var t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t})); s.scale.set(40,10,1);
+  var g=new THREE.Group(); g.add(s); return g;
+}
+
+/* ---------- 套用步驟 ---------- */
+function resetState(){
+  tweens.length=0; temps.forEach(function(o){ if(o.parent) o.parent.remove(o); }); temps=[];
+  for(var k in parts){ if(k==="lines"||k==="hover"){ if(parts[k].parent) parts[k].parent.remove(parts[k]); delete parts[k]; } else { parts[k].visible=false; parts[k].scale.set(1,1,1); setOpacity(parts[k],1); } }
+  for(var m in mats) mats[m].color.copy(mats[m].userData.base);
+}
+function runActions(list,anim){
+  var total=0, offset=0; ACT._tilesDur=0;
+  list.forEach(function(a){
+    var f=ACT[a[0]]; if(!f) return;
+    var tween0=tweens.length;
+    var d=f(a[1],a[2],anim);
+    if(anim&&offset>0){ for(var i=tween0;i<tweens.length;i++) tweens[i].s+=offset; }
+    if(a[0]==="tiles") ACT._tilesDur=0;   // hammer starts after the drops (offset below)
+    if(anim){ offset+= (a[0]==="water"||a[0]==="hammer")?0:d*0.92; total=Math.max(total,offset+(a[0]==="water"||a[0]==="hammer"?d:0)); }
+  });
+  return total;
+}
+function applyStep(n,instant){
+  if(!renderer) return 1;
+  resetState();
+  var steps=M[cur].steps;
+  for(var i=0;i<n;i++) runActions(steps[i].a,false);
+  return runActions(steps[n].a, !instant);
+}
+
+/* ---------- 啟動 ---------- */
+paintTheme();
+var start=(location.hash||"").replace("#","");
+go(M[start]?start:"floor-wet",0);
+window.addEventListener("hashchange",function(){ var h=location.hash.replace("#",""); if(M[h]&&h!==cur){ setPlay(false); go(h,0); } });
+})();
+</script>
+</body>
+</html>
