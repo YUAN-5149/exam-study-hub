@@ -1,5 +1,5 @@
 // 元的考照學習基地 service worker
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = "shell-" + VERSION;
 const RUNTIME = "runtime-" + VERSION;
 const PRECACHE = ["./", "./index.html", "./manifest.webmanifest",

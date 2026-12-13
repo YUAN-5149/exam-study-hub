@@ -109,6 +109,9 @@ tbody th{white-space:nowrap;color:var(--muted);font-weight:700}
 @media (max-width:900px){.main{grid-template-columns:1fr}.stage{height:58vw;min-height:300px;max-height:480px}}
 @media (max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.hbtn span{display:none}.ctl .lab{display:none}}
 @media (prefers-reduced-motion:reduce){.prog span{transition:none}}
+.labnav{display:flex;gap:8px;flex-wrap:wrap}
+.labnav a{font-size:13px;font-weight:700;color:var(--blue);text-decoration:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px}
+.labnav a[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:var(--paper)}
 </style>
 </head>
 <body>
@@ -123,6 +126,11 @@ tbody th{white-space:nowrap;color:var(--muted);font-weight:700}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span id="themeLabel">暗色</span>
     </button>
   </div>
+
+  <nav class="labnav" aria-label="3D 教室">
+    <a href="tile-methods.html" aria-current="page">泥作貼磚</a>
+    <a href="raised-floor.html">架高木地板</a>
+  </nav>
 
   <div class="tabs" role="tablist" id="tabs"></div>
 
